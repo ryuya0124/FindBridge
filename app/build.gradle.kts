@@ -13,8 +13,8 @@ android {
         applicationId = "dev.findbridge.android"
         minSdk = 28
         targetSdk = 37
-        versionCode = providers.gradleProperty("findbridgeVersionCode").orNull?.toInt() ?: 19
-        versionName = providers.gradleProperty("findbridgeVersionName").orNull ?: "3.3.1"
+        versionCode = providers.gradleProperty("findbridgeVersionCode").orNull?.toInt() ?: 20
+        versionName = providers.gradleProperty("findbridgeVersionName").orNull ?: "3.3.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters += "arm64-v8a"
@@ -97,8 +97,8 @@ dependencies {
     implementation("androidx.dynamicanimation:dynamicanimation:1.1.0")
     implementation("androidx.window:window-java:1.5.1")
     implementation("androidx.webkit:webkit:1.18.0")
-    implementation("org.maplibre.gl:android-sdk:13.7.1")
-    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.21")
+    implementation("org.maplibre.gl:android-sdk:13.8.0")
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.5.0")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test:core:1.7.0")

@@ -80,6 +80,30 @@ class GoogleAccountIsolationTest {
                 repository.accept(partial.toString())
                 assertEquals(35.5, repository.devices[0].latitude!!, 0.0)
                 assertEquals(36.0, repository.devices[1].latitude!!, 0.0)
+
+                // Find Hub may only render the selected row during a targeted refresh.
+                partial.getJSONArray("devices").remove(1)
+                partial.getJSONArray("devices").getJSONObject(0).put("latitude", 35.6)
+                repository.accept(partial.toString())
+                assertEquals(2, repository.devices.size)
+                assertEquals(35.6, repository.devices[0].latitude!!, 0.0)
+                assertEquals(36.0, repository.devices[1].latitude!!, 0.0)
+
+                // A final response ends the reader's deadline even if the web account changed.
+                repository.accept(full.put("complete", false).toString())
+                assertTrue(repository.loading)
+                repository.accept(catalog("second@another.example", "Wrong fixture"))
+                assertFalse(repository.loading)
+                assertTrue(repository.needsSignIn)
+                assertEquals("First fixture", repository.devices.first().name)
+
+                repository.accept(
+                    partial.put("catalogEmpty", true).put("devices", JSONArray()).toString()
+                )
+                assertTrue(repository.devices.isEmpty())
+                assertFalse(repository.needsSignIn)
+                repository.accept(full.put("complete", true).toString())
+                assertEquals(2, repository.devices.size)
             }
             identity("fixture-b", "second@another.example")
             instrumentation.runOnMainSync {

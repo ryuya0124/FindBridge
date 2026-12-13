@@ -22,18 +22,18 @@ Apple接続の責務は次のファイルへ分けています。Kotlinはktfmt�
 
 保存済みの同じアカウントを利用する際にCookieとWebStorageを全消去しません。明示的なログアウト・アカウントやパスワードの変更は従来どおり分離します。HTTPのSet-CookieをWebViewの同じプロファイルへ反映し、欠損していないCookieヘッダーだけをネイティブの暗号化セッションへ引き継ぎます。HTTP 403だけを認証切れとは判定しません。Appleからのサインイン通知メールを隠す処理や、通知設定の変更はありません。
 
-2026-11-16に公式レジストリで安定版を確認し、バージョンを固定しています。[依存関係・API・セキュリティ点検](MAINTENANCE.md)も参照してください。
+2026-12-13に公式レジストリで安定版を確認し、バージョンを固定しています。[依存関係・API・セキュリティ点検](MAINTENANCE.md)も参照してください。
 
 | 項目 | バージョン |
 | --- | --- |
 | compileSdk / targetSdk | Android 17 / API 37 |
 | minSdk / 配布ABI | API 28 / arm64-v8a |
-| Kotlin | 2.4.21 |
-| Android Gradle Plugin | 9.5.1 |
-| Gradle | 9.9.1 |
+| Kotlin | 2.5.0 |
+| Android Gradle Plugin | 9.5.3 |
+| Gradle | 9.9.4 |
 | Android Build Tools | 37.0.0 |
 | Material Components（Material 3 Expressive） | 1.14.0 |
-| MapLibre Native Android | 13.7.1 |
+| MapLibre Native Android | 13.8.0 |
 | AndroidX WebKit | 1.18.0 |
 | AndroidX DynamicAnimation | 1.1.0 |
 | AndroidX WindowManager / window-java | 1.5.1 |
@@ -105,6 +105,8 @@ apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-relea
 自動接続はネイティブの状態表示で公式ページを覆い、追加確認のときだけ表示を切り替えます。WebViewのautofillは自動接続中に無効とし、親の入力フォームのautofillセッションも接続時に閉じます。DOMの変化、描画フレーム、フォーカスとIMEのイベントで入力と送信を進めます。HTML到着を待つ固定時間や周期ポーリングはありません。120秒のタイマーは停止時のエラー通知用で、通常処理の開始を遅らせるものではありません。フォーカス中断は送信済みと扱わず、復帰イベントで再開します。入力画面へ戻った場合は暗号化領域から保存情報を読み直します。
 
 ## Google接続
+
+単一端末の再取得では、応答から省かれた他の端末を保持します。同じ番号に別の端末が来た場合は以前の位置を引き継ぎません。全件取得と明示的な空一覧で削除を反映します。選択中のアカウントと異なる最終応答を受け取った場合はデータを破棄し、進捗表示を終了して再接続を案内します。
 
 `GoogleAuthActivity` は `play-services-auth:22.0.0` のAccountPicker / AuthorizationClientで、公開の `openid` と `userinfo.email` だけを要求します。トークンをメモリ内のHTTPS UserInfo要求に使い、確認済みメールとsubjectを検証します。本人識別情報は専用Keystore領域へ暗号化し、トークン・Googleパスワードは保存しません。GMSだけの認証成功を、Find Hub接続成功とは扱いません。
 
@@ -281,6 +283,8 @@ GoogleではGMSの本人情報確認後、ネイティブ画面の「Find Hubへ
 `OverlayDimming` はライト40%・ダーク45%（rc8以降）の暗転量を共通化します。`GlassPanel` は前面のガラスより下にあるscrimへ適用し、既存の180msの表示・150msの解除を維持します。`GlassPopup` は表示後の自身のウィンドウへ [FLAG_DIM_BEHINDとdimAmount](https://developer.android.com/reference/android/view/WindowManager.LayoutParams#FLAG_DIM_BEHIND) を設定し、親パネルを含む背後の画面を暗くします。ポップアップを破棄すると、その暗転もOSが解除します。ガラスの材質・ぼかし・画像の取得経路は変更しません。
 
 ## アプリ内更新
+
+更新画面の復帰時に、システムに残っているインストールセッションと内部 APK の有無・サイズを確認します。セッションが消えた場合は ID と自動インストールのフラグを一緒に破棄し、保持している APK に応じて再インストールまたは再ダウンロードを案内します。自動ダウンロードのフラグは取得完了時に破棄します。自動更新をオフにしても、取得済みの APK から手動更新できます。
 
 `update/` に更新処理をまとめています。追加SDKは使わず、JobScheduler、DownloadManager、PackageInstallerを使用します。`UpdateRepository` はアプリのApplicationコンテキストを保持し、ファイル・ネットワーク処理を直列ワーカーで行います。完了放送とライフサイクルで状態を復元し、ダウンロードの進捗をループで問い合わせません。
 

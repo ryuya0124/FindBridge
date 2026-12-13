@@ -1,8 +1,16 @@
 # 依存関係・API・セキュリティ点検
 
-確認日: 2026-11-16。対象は3.3.1です。
+## 2026-12-13 の依存更新
 
-## ライブラリとビルド環境
+Google Maven、Maven Central、Gradle の安定版を照合し、MapLibre Android SDK を 13.8.0、Kotlin と標準ライブラリを 2.5.0、Android Gradle Plugin を 9.5.3、Gradle を 9.9.4 に更新しました。ほかの直接依存は据え置きです。現在の一覧は[開発者向け README](DEVELOPMENT.md#構成)にあります。
+
+Gradle の配布 ZIP と wrapper JAR を[公式のチェックサム](https://gradle.org/release-checksums/)と照合しました。依存ファイルの既存の SHA-256 は維持し、今回追加したファイルも Google Maven と Maven Central から再取得して照合しました。Linux と Windows の aapt2 を含む追加分 138 件がすべて一致しました。実行時の Maven 依存 83 件を OSV の登録情報と照合し、該当するアドバイザリーは 0 件でした。組み込みのネイティブコードや端末側の WebView はこの照合の対象外です。
+
+## 2026-11-16 の点検記録（3.3.1）
+
+以下のバージョンと API の確認結果は 3.3.1 の時点のものです。
+
+### ライブラリとビルド環境
 
 Google MavenとMaven Centralの各 `maven-metadata.xml` を取得し、安定版を照合しました。実行ライブラリはすでに最新の安定版で、今回の更新対象はAGP・Gradle・CIのJavaセットアップです。
 
@@ -22,7 +30,7 @@ Google MavenとMaven Centralの各 `maven-metadata.xml` を取得し、安定版
 
 AGP 9.5系はAPI 37をサポートし、必要なGradleは9.6.0以降です。[AGP公式リリースノート](https://developer.android.com/build/releases/agp-9-5-0-release-notes)で互換性を確認しました。CIの `actions/setup-java` は6.3.0へ更新し、すべてのActionsをコミットSHAで固定しています。
 
-## セキュリティ修正と検証
+### セキュリティ修正と検証
 
 [Gradle 9.9.1](https://docs.gradle.org/9.9.1/release-notes.html)には、バージョンカタログのコード生成と、デーモンへの接続に関する3件のセキュリティ修正が含まれます。これはビルド環境の修正であり、Find BridgeのAndroidアプリが侵害されたという意味ではありません。
 
@@ -36,7 +44,7 @@ GradleのZIP・wrapper JARを公式SHA-256と照合し、ZIPのハッシュをwr
 
 ネイティブの応答読み取りは共通化し、宣言サイズの超過を先に拒否、長さ不明の応答は上限を1バイト超えた時点で停止します。アカウント変更・更新確認のキャンセル後の読み取りも中断します。AppleのサービスURLでは、パーセントエンコードされたパスの別表現とフラグメントを拒否し、操作ごとに許可するパスを分けています。入力制限とキャンセルはローカルの固定データで試験しています。
 
-## 外部APIの確認範囲
+### 外部APIの確認範囲
 
 | 接続先 | 確認できたこと | 残る確認 |
 | --- | --- | --- |

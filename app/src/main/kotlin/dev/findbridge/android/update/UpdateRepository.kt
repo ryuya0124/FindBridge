@@ -119,10 +119,14 @@ internal class UpdateRepository private constructor(private val context: android
             work {
                 if (state.phase == UpdatePhase.CHECKING)
                     phase(if (state.release == null) UpdatePhase.IDLE else UpdatePhase.AVAILABLE)
-                if (prefs.getBoolean("automaticDownload", false)) cancelDownload()
+                if (prefs.getBoolean("automaticDownload", false)) {
+                    // Older versions kept this flag even after verifying the private copy.
+                    if (prefs.getLong("downloadId", 0) != 0L) cancelDownload()
+                    else prefs.edit().remove("automaticDownload").apply()
+                }
                 if (prefs.getBoolean("automaticSession", false)) {
                     UpdateInstaller.abandon(context, this)
-                    phase(if (apk.exists()) UpdatePhase.READY else UpdatePhase.AVAILABLE)
+                    restoreInstallState()
                 }
             }
     }
@@ -237,6 +241,23 @@ internal class UpdateRepository private constructor(private val context: android
         }
     }
 
+    // Restore the action the user can actually take. The installer always re-verifies the
+    // digest and signing certificate before committing, even for an existing private copy.
+    private fun restoreInstallState() {
+        val release = state.release
+        val next =
+            when {
+                release == null -> UpdatePhase.IDLE
+                apk.isFile && apk.length() == release.size -> UpdatePhase.READY
+                else -> UpdatePhase.AVAILABLE
+            }
+        if (next != UpdatePhase.READY) {
+            apk.delete()
+            UpdateNotifications.cancel(context)
+        }
+        if (next != state.phase) phase(next)
+    }
+
     fun resume() = work {
         val release = state.release
         if (
@@ -250,13 +271,14 @@ internal class UpdateRepository private constructor(private val context: android
         reconcileDownload()
         if (state.phase == UpdatePhase.CHECKING || state.phase == UpdatePhase.VERIFYING)
             phase(if (release == null) UpdatePhase.IDLE else UpdatePhase.AVAILABLE)
-        if (
-            state.phase in setOf(UpdatePhase.INSTALLING, UpdatePhase.APPROVAL) &&
-                context.packageManager.packageInstaller.getSessionInfo(
-                    prefs.getInt("sessionId", 0)
-                ) == null
-        )
-            phase(if (apk.exists()) UpdatePhase.READY else UpdatePhase.AVAILABLE)
+        val current = state.phase
+        if (current == UpdatePhase.INSTALLING || current == UpdatePhase.APPROVAL) {
+            val id = prefs.getInt("sessionId", 0)
+            if (id != 0 && context.packageManager.packageInstaller.getSessionInfo(id) != null)
+                return@work
+            UpdateInstaller.abandon(context, this)
+            restoreInstallState()
+        } else if (current == UpdatePhase.READY) restoreInstallState()
     }
 
     private fun reconcileDownload() {
@@ -294,7 +316,7 @@ internal class UpdateRepository private constructor(private val context: android
                     kotlin.check(temporary.renameTo(apk))
                     apk.setReadOnly()
                     downloads.remove(id)
-                    prefs.edit().remove("downloadId").apply()
+                    prefs.edit().remove("downloadId").remove("automaticDownload").apply()
                     phase(UpdatePhase.READY)
                     UpdateNotifications.ready(context, release)
                     maybeInstallAutomatically()
@@ -370,16 +392,27 @@ internal class UpdateRepository private constructor(private val context: android
         if (canceled) prefs.edit().putString("dismissedDigest", state.release?.sha256).apply()
         approval = null
         UpdateNotifications.cancel(context)
-        prefs.edit().remove("sessionId").apply()
+        clearSession()
         phase(if (apk.exists()) UpdatePhase.READY else UpdatePhase.FAILED)
     }
 
     fun installed() {
         cancelDownload()
         apk.delete()
-        prefs.edit().remove("sessionId").remove("release").remove("checkedAt").apply()
+        approval = null
+        prefs
+            .edit()
+            .remove("sessionId")
+            .remove("automaticSession")
+            .remove("release")
+            .remove("checkedAt")
+            .apply()
         UpdateNotifications.cancel(context)
         phase(UpdatePhase.IDLE)
+    }
+
+    internal fun clearSession() {
+        prefs.edit().remove("sessionId").remove("automaticSession").apply()
     }
 
     companion object {
