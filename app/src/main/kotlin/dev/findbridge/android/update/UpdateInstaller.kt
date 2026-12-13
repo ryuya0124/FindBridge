@@ -72,7 +72,7 @@ internal object UpdateInstaller {
                 val result = PendingIntent.getBroadcast(context, id, intent, flags).intentSender
                 if (automatic && !canInstallAutomatically(context)) {
                     installer.abandonSession(id)
-                    repository.prefs.edit().remove("sessionId").apply()
+                    repository.clearSession()
                     repository.phase(UpdatePhase.READY)
                     return
                 }
@@ -98,7 +98,7 @@ internal object UpdateInstaller {
             }
         } catch (failure: Exception) {
             runCatching { installer.abandonSession(id) }
-            repository.prefs.edit().remove("sessionId").apply()
+            repository.clearSession()
             throw failure
         }
     }
@@ -106,7 +106,7 @@ internal object UpdateInstaller {
     fun abandon(context: Context, repository: UpdateRepository) {
         val id = repository.prefs.getInt("sessionId", 0)
         if (id != 0) runCatching { context.packageManager.packageInstaller.abandonSession(id) }
-        repository.prefs.edit().remove("sessionId").remove("automaticSession").apply()
+        repository.clearSession()
         repository.takeApproval()
         UpdateNotifications.cancel(context)
     }

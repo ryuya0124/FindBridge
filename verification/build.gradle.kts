@@ -44,7 +44,7 @@ kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 dependencies {
     if (includeGmsProbe) implementation("com.google.android.gms:play-services-auth:22.0.0")
-    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.21")
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.5.0")
     implementation("androidx.test:runner:1.7.0")
     implementation("androidx.test:core:1.7.0")
     implementation("junit:junit:4.13.2")

@@ -158,23 +158,24 @@ internal class GoogleRepository private constructor(context: Context) {
         if (text.length > GoogleProtocol.MAX_SNAPSHOT_CHARS || clearing) return
         val snapshot = runCatching { JSONObject(text) }.getOrNull() ?: return
         if (!snapshot.optBoolean("verified")) return
-        if (
-            !signedIn ||
-                verifiedAccount.isBlank() ||
-                !snapshot.optString("account").equals(verifiedAccount, true)
-        )
+        if (!signedIn || verifiedAccount.isBlank()) return
+        if (!snapshot.optString("account").equals(verifiedAccount, true)) {
+            // A final snapshot stops the WebView reader and its timeout. Do not leave
+            // the refresh button disabled if the private web profile has changed.
+            if (loading && snapshot.optBoolean("complete")) {
+                loading = false
+                needsSignIn = true
+                changed()
+            }
             return
+        }
         val parsed = runCatching { GoogleProtocol.devices(snapshot) }.getOrNull() ?: return
         connected = true
         needsSignIn = false
         val requestedIndex = snapshot.optInt("requestedIndex", -1)
-        val existing = devices.associateBy { it.id }
         devices =
-            if (requestedIndex >= 0)
-                parsed.map {
-                    if (it.id.split(':').getOrNull(1)?.toIntOrNull() == requestedIndex) it
-                    else existing[it.id] ?: it
-                }
+            if (requestedIndex in 0..499 && !snapshot.optBoolean("catalogEmpty"))
+                mergeTargetedRefresh(parsed, requestedIndex)
             else parsed
         loading = !snapshot.optBoolean("complete", true)
         lastRefresh = android.os.SystemClock.elapsedRealtime()
@@ -183,6 +184,21 @@ internal class GoogleRepository private constructor(context: Context) {
         worker.execute { runCatching { store.save(metadata) } }
         if (foreground) bind()
         changed()
+    }
+
+    // A targeted read may only include the visible row. A full catalog remains authoritative
+    // for removal. Never attach a previous device's location to a new identity in the same slot.
+    private fun mergeTargetedRefresh(
+        incoming: List<AppleDevice>,
+        requestedIndex: Int,
+    ): List<AppleDevice> {
+        fun AppleDevice.slot() = id.substringAfter(':').substringBefore(':').toInt()
+        val bySlot = devices.associateByTo(linkedMapOf()) { it.slot() }
+        for (device in incoming) {
+            val slot = device.slot()
+            if (slot == requestedIndex || bySlot[slot]?.id != device.id) bySlot[slot] = device
+        }
+        return bySlot.values.toList()
     }
 
     fun setForeground(value: Boolean) {
