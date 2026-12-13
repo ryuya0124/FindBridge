@@ -17,14 +17,14 @@ import org.junit.Test
 /** Opt-in empty-emulator test of a published update, without synthetic metadata. */
 class ReleasePublicUpdateTest {
     private val sourceVersion
-        get() = InstrumentationRegistry.getArguments().getString("sourceVersionName") ?: "3.3.0"
+        get() = InstrumentationRegistry.getArguments().getString("sourceVersionName") ?: "3.3.1"
 
     private val targetVersion
-        get() = InstrumentationRegistry.getArguments().getString("targetVersionName") ?: "3.3.1"
+        get() = InstrumentationRegistry.getArguments().getString("targetVersionName") ?: "3.3.2"
 
     private val targetCode
         get() =
-            InstrumentationRegistry.getArguments().getString("targetVersionCode")?.toLong() ?: 19L
+            InstrumentationRegistry.getArguments().getString("targetVersionCode")?.toLong() ?: 20L
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
