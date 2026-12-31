@@ -88,3 +88,9 @@ Apple・Googleとは提携していません。各社のサービス変更によ
 - [対応状況と残っている機能](docs/FEATURES.md)
 - [検証記録](VERIFICATION.md)
 - [ライセンスと地図の出典](THIRD_PARTY_NOTICES.md)
+
+## 開発を応援する
+
+このプロジェクトが役に立ったら、[GitHub Sponsors](https://github.com/sponsors/ryuya0124) で開発を応援していただけるとうれしいです。
+
+[![開発を応援する](https://img.shields.io/badge/Sponsor-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/ryuya0124)
